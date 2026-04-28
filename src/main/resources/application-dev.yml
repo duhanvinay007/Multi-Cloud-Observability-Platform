@@ -1,0 +1,26 @@
+spring:
+  config:
+    activate:
+      on-profile: dev
+
+gcp:
+  compute:
+    enabled: true
+  storage:
+    enabled: true
+  billing:
+    enabled: true
+
+azure:
+  enabled: true
+  billing:
+    enabled: true
+
+metrics:
+  collection-interval-ms: 60000 # 1 minute for dev
+  enable-detailed-metrics: true
+
+logging:
+  level:
+    com.cloudmetrics: DEBUG
+    org.apache.camel: DEBUG

@@ -1,0 +1,134 @@
+spring:
+  application:
+    name: gcp-metrics-exporter
+
+  main:
+    banner-mode: console
+    lazy-initialization: false
+
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+  compression:
+    enabled: true
+  error:
+    include-message: always
+    include-binding-errors: always
+
+# Management & Actuator
+management:
+  endpoints:
+    web:
+      base-path: /actuator
+      exposure:
+        include: health,info,metrics,env
+  endpoint:
+    health:
+      show-details: when-authorized
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+      environment: ${spring.profiles.active}
+  health:
+    livenessstate:
+      enabled: true
+    readinessstate:
+      enabled: true
+
+# Apache Camel Configuration
+camel:
+  springboot:
+    name: ${spring.application.name}
+    main-run-controller: true
+    auto-startup: true
+    jmx-enabled: true
+  component:
+    micrometer:
+      metrics-level: all
+  health:
+    enabled: true
+    indicator:
+      enabled: true
+
+# GCP Configuration
+gcp:
+  project-id: ${GCP_PROJECT_ID}
+  billing-account-id: ${GCP_BILLING_ACCOUNT_ID:}
+  zones: []
+  compute:
+    enabled: true
+    max-instances: 1000
+  storage:
+    enabled: true
+    max-disks: 1000
+  billing:
+    enabled: true
+    lookback-days: 7
+    dataset: ${GCP_BILLING_DATASET:mygcpbilling}
+    table: ${GCP_BILLING_TABLE:-}
+    billing-project-id: ${GCP_BILLING_PROJECT_ID:${GCP_PROJECT_ID:}}
+    forecast-days: ${GCP_BILLING_FORECAST_DAYS:30}
+    location: ${GCP_BILLING_LOCATION:}
+
+# Azure Configuration
+azure:
+  enabled: ${AZURE_ENABLED:false}
+  subscription-id: ${AZURE_SUBSCRIPTION_ID:}
+  tenant-id: ${AZURE_TENANT_ID:}
+  client-id: ${AZURE_CLIENT_ID:}
+  client-secret: ${AZURE_CLIENT_SECRET:}
+  regions: []
+  compute:
+    enabled: ${AZURE_COMPUTE_ENABLED:true}
+  storage:
+    enabled: ${AZURE_STORAGE_ENABLED:true}
+  billing:
+    enabled: ${AZURE_BILLING_ENABLED:true}
+    forecast-days: ${AZURE_BILLING_FORECAST_DAYS:30}
+
+# Metrics Collection Configuration
+metrics:
+  collection-interval-ms: ${METRICS_COLLECTION_INTERVAL:300000} # 5 minutes
+  retry-attempts: 3
+  retry-delay-ms: 5000
+  enable-detailed-metrics: true
+
+# Resilience4j Configuration
+resilience4j:
+  retry:
+    instances:
+      gcpMetrics:
+        max-attempts: 3
+        wait-duration: 5s
+        enable-exponential-backoff: true
+        exponential-backoff-multiplier: 2
+  circuitbreaker:
+    instances:
+      gcpMetrics:
+        failure-rate-threshold: 50
+        slow-call-rate-threshold: 50
+        slow-call-duration-threshold: 10s
+        permitted-number-of-calls-in-half-open-state: 3
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+
+# Logging Configuration
+logging:
+  level:
+    root: INFO
+    com.cloudmetrics: ${LOG_LEVEL:INFO}
+    org.apache.camel: INFO
+    com.google.cloud: WARN
+    io.micrometer: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+  file:
+    name: logs/application.log
+    max-size: 10MB
+    max-history: 30

@@ -1,0 +1,36 @@
+groups:
+  - name: gcp_metrics_alerts
+    interval: 60s
+    rules:
+      # Service availability
+      - alert: GCPMetricsExporterDown
+        expr: up{job="gcp-metrics-exporter"} == 0
+        for: 5m
+        labels:
+          severity: critical
+          service: gcp-metrics-exporter
+        annotations:
+          summary: "GCP Metrics Exporter is down"
+          description: "GCP Metrics Exporter has been down for more than 5 minutes"
+
+      # High error rate
+      - alert: HighMetricsCollectionErrorRate
+        expr: rate(gcp_metrics_collection_errors_total[5m]) > 0.1
+        for: 10m
+        labels:
+          severity: warning
+          service: gcp-metrics-exporter
+        annotations:
+          summary: "High error rate in metrics collection"
+          description: "Error rate is {{ $value | humanize }} errors/sec"
+
+      # Collection duration
+      - alert: SlowMetricsCollection
+        expr: gcp_compute_collection_time_seconds > 30
+        for: 5m
+        labels:
+          severity: warning
+          service: gcp-metrics-exporter
+        annotations:
+          summary: "Metrics collection is slow"
+          description: "Collection taking {{ $value | humanize }} seconds"

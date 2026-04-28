@@ -1,0 +1,32 @@
+spring:
+  config:
+    activate:
+      on-profile: prod
+
+server:
+  port: 8080
+  shutdown: graceful
+  tomcat:
+    threads:
+      max: 200
+      min-spare: 10
+
+gcp:
+  compute:
+    enabled: true
+  storage:
+    enabled: true
+  billing:
+    enabled: true
+
+azure:
+  enabled: false
+
+metrics:
+  collection-interval-ms: 300000 # 5 minutes
+  enable-detailed-metrics: false
+
+logging:
+  level:
+    com.cloudmetrics: INFO
+    org.apache.camel: INFO
